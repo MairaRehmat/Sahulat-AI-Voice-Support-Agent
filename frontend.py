@@ -1,4 +1,3 @@
-
 import os
 import hashlib
 import requests
@@ -13,7 +12,7 @@ load_dotenv()
 
 st.set_page_config(
     page_title="Sahulat AI",
-    page_icon="🤖",
+    page_icon="🇵🇰",
     layout="wide"
 )
 
@@ -80,6 +79,11 @@ LANG = {
         "created": "Created",
         "tools": "Tools Used",
         "listen": "Listen to Response",
+        "reply_mode": "How should Sahulat AI reply?",
+        "reply_text": "💬 Text reply",
+        "reply_voice": "🔊 Voice reply",
+        "show_text": "Show text of the reply",
+        "voice_generating": "Preparing voice reply...",
         "language": "Interface Language"
     },
 
@@ -140,6 +144,11 @@ LANG = {
         "created": "تاریخ",
         "tools": "استعمال شدہ ٹولز",
         "listen": "جواب سنیں",
+        "reply_mode": "سہولت اے آئی کا جواب کیسے چاہیے؟",
+        "reply_text": "💬 تحریری جواب",
+        "reply_voice": "🔊 آواز میں جواب",
+        "show_text": "جواب کی تحریر دیکھیں",
+        "voice_generating": "آواز تیار ہو رہی ہے...",
         "language": "انٹرفیس کی زبان"
     },
 
@@ -200,6 +209,11 @@ LANG = {
         "created": "Created",
         "tools": "Tools Used",
         "listen": "Jawab Sunein",
+        "reply_mode": "Sahulat AI ka jawab kaise chahiye?",
+        "reply_text": "💬 Text mein jawab",
+        "reply_voice": "🔊 Voice mein jawab",
+        "show_text": "Jawab ka text dekhein",
+        "voice_generating": "Voice tayyar ho rahi hai...",
         "language": "Interface Language"
     }
 }
@@ -215,7 +229,11 @@ defaults = {
     "voice_edit": "",
     "voice_record_key": 0,
     "voice_audio_hash": "",
-    "voice_edit_key": 0
+    "voice_edit_key": 0,
+    "voice_upload_key": 0,
+    "voice_reply_mode": "text",
+    "voice_reply_audio": None,
+    "voice_reply_key": ""
 }
 
 for key, value in defaults.items():
@@ -227,148 +245,336 @@ def t(key):
     return LANG[st.session_state.language].get(key, key)
 
 
-# ================= THEME =================
+def logo(size=80):
+    """Sahulat logo: green badge, gold ring, white crescent, gold star, Urdu name."""
+    return (
+        f'<svg width="{size}" height="{size}" viewBox="0 0 100 100" '
+        'xmlns="http://www.w3.org/2000/svg" style="display:inline-block;">'
+        '<circle cx="50" cy="50" r="47" fill="#01411C" stroke="#C9A227" stroke-width="3"/>'
+        '<circle cx="50" cy="50" r="41" fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1"/>'
+        '<circle cx="46" cy="50" r="24" fill="#FFFFFF"/>'
+        '<circle cx="56" cy="45" r="20" fill="#01411C"/>'
+        '<polygon fill="#C9A227" points="68,28 69.88,33.41 75.61,33.53 71.04,36.99 '
+        '72.70,42.47 68,39.2 63.30,42.47 64.96,36.99 60.39,33.53 66.12,33.41"/>'
+        '<text x="50" y="90" text-anchor="middle" font-size="12" font-weight="700" '
+        'fill="#C9A227" font-family="Noto Nastaliq Urdu, serif">سہولت</text>'
+        '</svg>'
+    )
+
+
+# ================= THEME (PAKISTAN GREEN) =================
+# Palette: Deep green #01411C | Mid green #0B6B33 | Soft green #E4F2E8
+#          Paper white #FAFCFA | Gold accent #C9A227
 
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Nastaliq+Urdu&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Merriweather:wght@700;900&family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap');
+
+:root {
+    --pk-green: #01411C;
+    --pk-green-2: #0B6B33;
+    --pk-green-soft: #E4F2E8;
+    --pk-paper: #FAFCFA;
+    --pk-gold: #C9A227;
+    --pk-text: #12261A;
+    --pk-muted: #5C6F62;
+    --pk-border: #CFE3D6;
+}
+
+/* ---------- Base ---------- */
+html, body, .stApp, [class*="css"] {
+    font-family: 'Inter', 'Noto Nastaliq Urdu', sans-serif;
+}
 
 .stApp {
-    background: linear-gradient(135deg,#F7F3FF,#FDF8FC,#F0FFF8);
-    color: #35244E;
+    background:
+        radial-gradient(circle at 100% 0%, #D9EEDF 0, transparent 35%),
+        linear-gradient(180deg, #FAFCFA 0%, #EEF6F0 100%);
+    color: var(--pk-text);
+}
+
+/* Flag-style stripe at very top */
+.stApp::before {
+    content: "";
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 6px;
+    background: linear-gradient(90deg,
+        #FFFFFF 0%, #FFFFFF 12%,
+        #01411C 12%, #01411C 100%);
+    border-bottom: 2px solid var(--pk-gold);
+    z-index: 999999;
+}
+
+header[data-testid="stHeader"] {
+    background: transparent;
 }
 
 .block-container {
-    padding-top: 1.5rem;
+    padding-top: 2.2rem;
     max-width: 1450px;
 }
 
-section[data-testid="stSidebar"] {
-    background: linear-gradient(180deg,#EDE4FF,#FCEFFA,#E7FFF3);
+/* ---------- Headings ---------- */
+h1, h2, h3 {
+    font-family: 'Merriweather', 'Noto Nastaliq Urdu', serif !important;
+    color: var(--pk-green) !important;
 }
 
-.robot-brand {
-    text-align:center;
-    padding:20px;
-    border-radius:22px;
-    background:linear-gradient(130deg,#7650C7,#A17CE2);
-    color:white;
-    margin-bottom:20px;
-}
-
-.robot-brand h2 {
-    color:white;
-    margin:5px 0;
-}
-
-.robot-brand p {
-    color:#F4ECFF;
-    font-size:13px;
-}
-
-.hero {
-    padding:30px;
-    border-radius:25px;
-    background:linear-gradient(110deg,#59349D,#916BCB);
-    color:white;
-    margin-bottom:20px;
-    box-shadow:0 9px 25px #6042A322;
-}
-
-.hero h1 {
-    color:white;
-    font-size:38px;
-}
-
-.hero p {
-    color:#F4EDFF;
-    font-size:16px;
-}
-
-.robot {
-    font-size:100px;
-    text-align:center;
+.stApp h1 {
+    border-bottom: 3px solid var(--pk-gold);
+    padding-bottom: 10px;
+    margin-bottom: 18px;
 }
 
 .section-title {
-    color:#56368E;
-    font-size:23px;
-    font-weight:800;
-    margin:20px 0 12px;
+    font-family: 'Merriweather', 'Noto Nastaliq Urdu', serif;
+    color: var(--pk-green);
+    font-size: 22px;
+    font-weight: 900;
+    margin: 26px 0 14px;
+    padding-left: 12px;
+    border-left: 6px solid var(--pk-gold);
 }
 
+/* ---------- Sidebar ---------- */
+section[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #01411C 0%, #06562A 60%, #0B6B33 100%);
+    border-right: 4px solid var(--pk-gold);
+}
+
+section[data-testid="stSidebar"] h1,
+section[data-testid="stSidebar"] h2,
+section[data-testid="stSidebar"] h3,
+section[data-testid="stSidebar"] p,
+section[data-testid="stSidebar"] label,
+section[data-testid="stSidebar"] span {
+    color: #FFFFFF !important;
+    border: none;
+}
+
+section[data-testid="stSidebar"] hr {
+    border-color: rgba(255,255,255,0.25);
+}
+
+.robot-brand {
+    text-align: center;
+    padding: 20px 14px;
+    border-radius: 6px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.35);
+    border-top: 4px solid var(--pk-gold);
+    color: white;
+    margin-bottom: 20px;
+}
+
+.robot-brand h2 {
+    color: #FFFFFF !important;
+    margin: 6px 0 2px;
+    font-size: 22px;
+}
+
+.robot-brand p {
+    color: #D8EBDD !important;
+    font-size: 12px;
+    letter-spacing: 0.5px;
+}
+
+/* Sidebar nav buttons */
+section[data-testid="stSidebar"] .stButton > button {
+    background: rgba(255,255,255,0.10);
+    color: #FFFFFF;
+    border: 1px solid rgba(255,255,255,0.28);
+    border-radius: 6px;
+    justify-content: flex-start;
+    font-weight: 600;
+    box-shadow: none;
+    transition: all .2s ease;
+}
+
+section[data-testid="stSidebar"] .stButton > button:hover {
+    background: #FFFFFF;
+    color: var(--pk-green);
+    border-color: var(--pk-gold);
+    transform: translateX(3px);
+}
+
+section[data-testid="stSidebar"] .stButton > button p {
+    color: inherit !important;
+}
+
+/* Sidebar selectbox must stay readable */
+section[data-testid="stSidebar"] div[data-baseweb="select"] > div {
+    background: #FFFFFF;
+    border-radius: 6px;
+}
+section[data-testid="stSidebar"] div[data-baseweb="select"] span,
+section[data-testid="stSidebar"] div[data-baseweb="select"] div {
+    color: var(--pk-text) !important;
+}
+
+/* ---------- Hero ---------- */
+.hero {
+    position: relative;
+    padding: 32px 34px;
+    border-radius: 8px;
+    background:
+        radial-gradient(circle at 92% 18%, rgba(255,255,255,0.16) 0 46px, transparent 47px),
+        radial-gradient(circle at 98% 12%, #0B6B33 0 40px, transparent 41px),
+        linear-gradient(110deg, #01411C, #0B6B33);
+    color: white;
+    margin-bottom: 20px;
+    border-bottom: 5px solid var(--pk-gold);
+    box-shadow: 0 10px 26px rgba(1, 65, 28, 0.25);
+}
+
+.hero h1 {
+    color: #FFFFFF !important;
+    font-size: 36px;
+    border-bottom: none !important;
+    margin-bottom: 6px;
+}
+
+.hero p {
+    color: #E4F2E8;
+    font-size: 16px;
+}
+
+.robot {
+    font-size: 100px;
+    text-align: center;
+}
+
+/* ---------- Service cards ---------- */
 .service-card {
-    background:white;
-    border:1px solid #E9DDF7;
-    border-radius:19px;
-    padding:19px;
-    min-height:135px;
-    box-shadow:0 5px 16px #6042A310;
-    margin-bottom:10px;
+    background: #FFFFFF;
+    border: 1px solid var(--pk-border);
+    border-radius: 6px;
+    padding: 20px;
+    min-height: 135px;
+    box-shadow: 0 4px 14px rgba(1, 65, 28, 0.08);
+    margin-bottom: 10px;
+    transition: all .25s ease;
+}
+
+.service-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 26px rgba(1, 65, 28, 0.18);
 }
 
 .service-card h3 {
-    color:#56368E;
-    font-size:18px;
+    color: var(--pk-green) !important;
+    font-size: 17px;
 }
 
 .service-card p {
-    color:#766B85;
-    font-size:13px;
+    color: var(--pk-muted);
+    font-size: 13px;
 }
 
-.purple-card {border-top:5px solid #9874DF;}
-.green-card {border-top:5px solid #6BD5A7;}
-.pink-card {border-top:5px solid #F0A4CC;}
+.purple-card { border-top: 5px solid #01411C; }
+.green-card  { border-top: 5px solid #0B6B33; }
+.pink-card   { border-top: 5px solid #C9A227; }
 
-.stButton > button {
-    border-radius:13px;
-    background:#7650C7;
-    color:white;
-    border:0;
-    font-weight:700;
-    min-height:40px;
+/* ---------- Buttons (main area) ---------- */
+.stButton > button,
+.stDownloadButton > button {
+    border-radius: 6px;
+    background: linear-gradient(90deg, #01411C, #0B6B33);
+    color: #FFFFFF;
+    border: 0;
+    border-bottom: 3px solid var(--pk-gold);
+    font-weight: 700;
+    min-height: 42px;
+    box-shadow: 0 3px 10px rgba(1, 65, 28, 0.22);
+    transition: all .2s ease;
 }
 
-.stButton > button:hover {
-    background:#57358F;
-    color:white;
+.stButton > button:hover,
+.stDownloadButton > button:hover {
+    background: linear-gradient(90deg, #0B6B33, #138A42);
+    color: #FFFFFF;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(1, 65, 28, 0.30);
 }
 
-.stTextInput input, .stTextArea textarea {
-    border-radius:12px;
-    border:1px solid #DCCEF0;
-    background:white;
+/* ---------- Inputs ---------- */
+.stTextInput input,
+.stTextArea textarea,
+div[data-baseweb="select"] > div {
+    border-radius: 6px !important;
+    border: 1.5px solid #9FC7AC !important;
+    background: #FFFFFF !important;
+    color: var(--pk-text);
 }
 
+.stTextInput input:focus,
+.stTextArea textarea:focus {
+    border-color: var(--pk-green) !important;
+    box-shadow: 0 0 0 2px rgba(11, 107, 51, 0.20) !important;
+}
+
+div[data-testid="stChatInput"] {
+    border: 2px solid var(--pk-green-2);
+    border-radius: 8px;
+    background: #FFFFFF;
+}
+
+/* ---------- Chat / metric / expander ---------- */
 div[data-testid="stChatMessage"] {
-    background:white;
-    border:1px solid #E9DDF7;
-    border-radius:16px;
-    padding:12px;
+    background: #FFFFFF;
+    border: 1px solid var(--pk-border);
+    border-left: 5px solid var(--pk-green);
+    border-radius: 6px;
+    padding: 12px;
+    box-shadow: 0 2px 8px rgba(1, 65, 28, 0.06);
 }
 
 div[data-testid="stMetric"] {
-    background:white;
-    border:1px solid #E9DDF7;
-    border-radius:16px;
-    padding:14px;
+    background: #FFFFFF;
+    border: 1px solid var(--pk-border);
+    border-top: 4px solid var(--pk-green);
+    border-radius: 6px;
+    padding: 14px;
 }
 
+details {
+    background: #FFFFFF;
+    border: 1px solid var(--pk-border) !important;
+    border-radius: 6px !important;
+}
+
+details summary {
+    font-weight: 600;
+    color: var(--pk-green);
+}
+
+/* ---------- Info box ---------- */
 .info-box {
-    padding:16px;
-    border-radius:15px;
-    background:#F0E9FF;
-    border-left:5px solid #8B68D0;
-    margin:12px 0;
+    padding: 16px 18px;
+    border-radius: 6px;
+    background: var(--pk-green-soft);
+    border: 1px solid var(--pk-border);
+    border-left: 6px solid var(--pk-green);
+    color: var(--pk-text);
+    margin: 12px 0;
+    line-height: 1.8;
 }
 
+/* ---------- Footer ---------- */
 .footer {
-    text-align:center;
-    color:#9588A9;
-    padding:20px;
-    font-size:12px;
+    text-align: center;
+    color: #FFFFFF;
+    background: linear-gradient(90deg, #01411C, #0B6B33);
+    border-top: 4px solid var(--pk-gold);
+    border-radius: 6px;
+    padding: 16px;
+    margin-top: 30px;
+    font-size: 13px;
+    letter-spacing: 0.4px;
 }
+
+#MainMenu, footer[data-testid="stFooter"] { visibility: hidden; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -494,11 +700,45 @@ def speak_response(text):
         st.error(str(error))
 
 
+def get_reply_audio(text):
+    """Generate (and cache) mp3 bytes for the voice reply."""
+
+    cache_key = hashlib.md5(
+        (st.session_state.language + text).encode("utf-8")
+    ).hexdigest()
+
+    if st.session_state.voice_reply_key != cache_key:
+
+        try:
+            language_code = {
+                "English": "en",
+                "Urdu": "ur",
+                "Roman Urdu": "ur"
+            }[st.session_state.language]
+
+            audio = BytesIO()
+
+            with st.spinner(t("voice_generating")):
+                gTTS(
+                    text=text,
+                    lang=language_code
+                ).write_to_fp(audio)
+
+            st.session_state.voice_reply_audio = audio.getvalue()
+            st.session_state.voice_reply_key = cache_key
+
+        except Exception as error:
+            st.error(str(error))
+            return None
+
+    return st.session_state.voice_reply_audio
+
+
 def render_chat():
 
     for message in st.session_state.messages:
 
-        avatar = "🤖" if message["role"] == "assistant" else "👤"
+        avatar = "🌙" if message["role"] == "assistant" else "👤"
 
         with st.chat_message(message["role"], avatar=avatar):
             st.write(message["content"])
@@ -508,7 +748,7 @@ def show_response(result):
 
     if result:
 
-        st.markdown(f"### 🤖 {t('response')}")
+        st.markdown(f"### 🌙 {t('response')}")
         st.write(result.get("response", ""))
 
         if result.get("ticket_id"):
@@ -526,9 +766,9 @@ def show_response(result):
 
 with st.sidebar:
 
-    st.markdown("""
+    st.markdown(f"""
     <div class="robot-brand">
-        <div style="font-size:55px;">🤖</div>
+        <div>{logo(84)}</div>
         <h2>Sahulat AI</h2>
         <p>Your Smart Support Companion</p>
     </div>
@@ -608,20 +848,20 @@ if page == "Home":
         <div class="hero">
             <h1>{t('welcome')}</h1>
             <p>{t('subtitle')}</p>
-            <p>💜 Smart • Simple • Friendly</p>
+            <p>🇵🇰 Smart • Simple • Friendly</p>
         </div>
         """, unsafe_allow_html=True)
 
     with right:
 
-        st.markdown("""
-        <div class="hero">
-            <div class="robot">🤖</div>
+        st.markdown(f"""
+        <div class="hero" style="text-align:center;">
+            {logo(140)}
         </div>
         """, unsafe_allow_html=True)
 
     st.markdown(
-        f'<div class="section-title">✨ {t("services")}</div>',
+        f'<div class="section-title">{t("services")}</div>',
         unsafe_allow_html=True
     )
 
@@ -761,7 +1001,7 @@ elif page == "Voice Support":
     uploaded_audio = st.file_uploader(
         t("upload"),
         type=["wav", "mp3", "m4a", "ogg"],
-        key="voice_upload"
+        key=f"voice_upload_{st.session_state.voice_upload_key}"
     )
 
     # SELECT AUDIO
@@ -833,6 +1073,8 @@ elif page == "Voice Support":
         )
 
     # SHOW CURRENT TRANSCRIPT
+    edited = None
+
     if st.session_state.transcript:
 
         edited = st.text_area(
@@ -842,13 +1084,26 @@ elif page == "Voice Support":
             height=130
         )
 
-        # CONFIRM AND SEND
+    # REPLY MODE OPTION (VOICE OR TEXT)
+    if st.session_state.transcript or st.session_state.voice_response:
+
+        st.radio(
+            t("reply_mode"),
+            ["text", "voice"],
+            format_func=lambda x: t("reply_text") if x == "text" else t("reply_voice"),
+            key="voice_reply_mode",
+            horizontal=True
+        )
+
+    # CONFIRM AND SEND
+    if st.session_state.transcript:
+
         if st.button(
             f"✅ {t('confirm')}",
             key="confirm_voice"
         ):
 
-            if edited.strip():
+            if edited and edited.strip():
 
                 result = send_message(
                     edited.strip()
@@ -864,8 +1119,9 @@ elif page == "Voice Support":
                     st.session_state.transcript = ""
                     st.session_state.voice_edit = ""
 
-                    # RESET RECORDING WIDGET
+                    # RESET RECORDING + UPLOAD WIDGETS
                     st.session_state.voice_record_key += 1
+                    st.session_state.voice_upload_key += 1
                     st.session_state.voice_audio_hash = ""
 
                     st.rerun()
@@ -876,21 +1132,28 @@ elif page == "Voice Support":
                     "Please enter or correct your transcript."
                 )
 
-    # AI RESPONSE
+    # AI RESPONSE (TEXT OR VOICE, AS SELECTED)
     if st.session_state.voice_response:
 
-        show_response({
-            "response": st.session_state.voice_response
-        })
+        if st.session_state.voice_reply_mode == "voice":
 
-        if st.button(
-            f"🔊 {t('listen')}",
-            key="listen_voice_response"
-        ):
+            st.markdown(f"### 🌙 {t('response')}")
 
-            speak_response(
+            reply_audio = get_reply_audio(
                 st.session_state.voice_response
             )
+
+            if reply_audio:
+                st.audio(reply_audio, format="audio/mp3")
+
+            with st.expander(t("show_text")):
+                st.write(st.session_state.voice_response)
+
+        else:
+
+            show_response({
+                "response": st.session_state.voice_response
+            })
 
 
 # ================= BOOKINGS =================
@@ -1131,11 +1394,11 @@ elif page == "Conversation History":
 
 elif page == "About Sahulat":
 
-    st.title(f"🤖 {t('about')}")
+    st.title(f"ℹ️ {t('about')}")
 
     st.markdown(f"""
     <div class="hero">
-        <div class="robot">🤖</div>
+        <div style="text-align:center;">{logo(120)}</div>
         <h1>Sahulat AI</h1>
         <p>{t('about_text')}</p>
     </div>
@@ -1158,6 +1421,6 @@ elif page == "About Sahulat":
 # ================= FOOTER =================
 
 st.markdown(
-    f'<div class="footer">🤖 Sahulat AI | {t("footer")} 💜</div>',
+    f'<div class="footer">🇵🇰 Sahulat AI | {t("footer")}</div>',
     unsafe_allow_html=True
 )
